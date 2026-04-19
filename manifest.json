@@ -1,0 +1,43 @@
+{
+    "manifest_version": 3,
+    "name": "Canvas-Flow",
+    "version": "0.0.1",
+    "description": "Spatial infinite canvas bookmarks with clip and links",
+    "permisssions": [
+        "contextMenus",
+        "storage",
+        "tabs",
+        "activeTab",
+        "scripting"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+      "background": {
+        "service_worker": "sw.js"
+      },
+      "content_scripts": [
+        {
+          "matches": [
+          "<all_urls>"
+          ],
+          "js": [
+            "content.js"
+          ],
+          "run_at": "document_idle"
+        }
+        ],
+        "action": {
+            "default_title": "Open Canvas-Flow"
+        },
+        "web_accessible_resources": [
+            {
+                "resources": [
+                    "canvas.css"
+                ],
+                "matches": [
+                    "<all_urls>"
+                ]
+            }
+        ]
+}
