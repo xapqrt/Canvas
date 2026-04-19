@@ -21,12 +21,12 @@ chrome.action.onClicked.addListener(() => {
     chrome.tabs.create({ url: chrome.runtime.getURL('canvas.html') });
 });
 
-
-
-
-
-
-
+chrome.runtime.onMessage.addListener((msg) => {
+ if (!msg) return;
+ if (msg.type === 'CF_OPEN_CANVAS') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('canvas.html') });
+    }
+});
 
 
 
