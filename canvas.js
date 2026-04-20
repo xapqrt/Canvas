@@ -1,0 +1,478 @@
+(function () {
+  const stage = document.getElementById('stage');
+  const grid = document.getElementById('grid_bg');
+  const wrapper = document.getElementById('canvas_wrapper');
+  const cardsLayer = document.getElementById('cards_layer');
+  const lineLayer = document.getElementById('line_layer');
+  const searchBox = document.getElementById('search_box');
+  const searchBtn = document.getElementById('search_btn');
+  const addBtn = document.getElementById('add_note_btn');
+
+  let scale = 1;
+  let pos = { x: 0, y: 0 };
+  let isPanning = false;
+  let panStart = { x: 0, y: 0 };
+  let camStart = { x: 0, y: 0 };
+
+  let DATA = { nodes: [], links: [], camera: { x: 0, y: 0, scale: 1 } };
+  let cardMap = {};
+  let lineMap = {};
+  let blobUrlMap = {};
+  let linking_from = null;
+let boot_done = false
+ 
+ kick_boot();
+ 
+ async function kick_boot() {
+  try {
+    if(typeof CFDB !== 'undefined') {
+      await CFDB.hydrate_state_from_storage();
+       DATA = await CFDB.get_state();
+    }else{
+      DATA = await new Promise((resolve) => {)
+       chrome.storage.local.get(['cf_state'], (all) => resolve(all.cf_state || DATA));
+      });
+    }
+  } catch (e) {
+  console.log('here',e);
+  }
+ 
+    if (!Array.isArray(DATA.nodes)) DATA.nodes = [];
+    if (!Array.isArray(DATA.links)) DATA.links = [];
+    if (!DATA.camera) DATA.camera = { x: 0, y: 0, scale: 1 };
+
+    pos.x = DATA.camera.x || 0;
+    pos.y = DATA.camera.y || 0;
+    scale = DATA.camera.scale || 1;
+    apply_cam();
+
+    for (const n of DATA.nodes) mk_card(n);
+    redraw_all_lines();
+    boot_done = true;
+    console.log(DATA);
+}
+
+
+
+
+
+
+
+
+
+
+
+  function save_all() {
+    DATA.camera = { x: pos.x, y: pos.y, scale };
+    if(typeof CFDB !== 'undefined') {
+      CFDB.set_state(DATA).then(() => {
+        chrome.storage.local.set({ cf_last_ping: Date.now() });
+      });
+    }else{
+      chrome.storage.local.set({ cf_state: DATA, cf_last_ping: Date.now() });
+    }
+  }
+  
+  function apply_cam() {
+    wrapper.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
+    grid.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
+    grid.style.backgroundSize = `${26 * scale}px ${26 * scale}px`;
+    redraw_all_lines();
+  }
+
+async function put_img_if_any(node,body) {
+  if (node.img) {
+    const im = document.createElement('img');
+    im.src = node.img;
+    body.appendChild(im);
+    return;
+  }
+ if (!node.imgKey || typeof CFDB === 'undefined') return;
+ try {
+  const u = await CFDB.get_blob_url(node.imgKey);
+  if (!u) return;
+   blobUrlMap[node.id] = u;
+  const im = document.createElement('img');
+  im.src = u;
+  body.appendChild(im);
+  } catch (e) {
+   console.log('here',e);
+  }
+}
+
+ 
+
+
+
+
+
+
+
+
+
+stage.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.node_card')) return;
+    if (e.target.closest('#top_bar')) return;
+    isPanning = true;
+    panStart.x = e.clientX;
+    panStart.y = e.clientY;
+    camStart.x = pos.x;
+    camStart.y = pos.y;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isPanning) return;
+    pos.x = camStart.x + (e.clientX - panStart.x);
+    pos.y = camStart.y + (e.clientY - panStart.y);
+    apply_cam();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isPanning) return;
+    isPanning = false;
+    save_all();
+  });
+
+
+
+
+
+
+
+
+
+
+
+  window.addEventListener('wheel', (e) => {
+    if (e.target.closest('#top_bar')) return;
+    e.preventDefault();
+    const delta = -e.deltaY;
+    const factor = Math.pow(1.1, delta / 100);
+
+    const rect = stage.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    pos.x = mouseX - (mouseX - pos.x) * factor;
+    pos.y = mouseY - (mouseY - pos.y) * factor;
+    scale *= factor;
+    if (scale < 0.2) scale = 0.2;
+    if (scale > 2.7) scale = 2.7;
+
+    apply_cam();
+    save_all();
+  }, { passive: false });
+
+
+
+
+
+
+
+
+
+
+
+  function mk_card(node) {
+    const card = document.createElement('div');
+    card.className = 'node_card';
+    card.dataset.id = node.id;
+    card.style.left = (node.x || 0) + 'px';
+    card.style.top = (node.y || 0) + 'px';
+
+    const head = document.createElement('div');
+    head.className = 'node_head';
+    head.innerHTML = `<span class="ttl">${esc(node.title || 'Untitled')}</span><button class="del_btn">x</button>`;
+
+    const body = document.createElement('div');
+    body.className = 'node_body';
+    const txt = document.createElement('div');
+    txt.className = 'txt';
+    txt.textContent = node.text || '';
+    body.appendChild(txt);
+   put_img_if_any(node,body);
+
+    const dot = document.createElement('div');
+    dot.className = 'link_dot';
+
+    card.appendChild(head);
+    card.appendChild(body);
+    card.appendChild(dot);
+    cardsLayer.appendChild(card);
+
+    cardMap[node.id] = card;
+
+    head.querySelector('.del_btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      del_card(node.id);
+    });
+
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!linking_from) {
+        linking_from = node.id;
+        dot.style.background = '#ff934f';
+        setTimeout(() => { dot.style.background = ''; }, 500);
+      } else {
+        if (linking_from !== node.id) {
+          DATA.links.push({ id: mk_link_id(), a: linking_from, b: node.id });
+          save_all();
+          redraw_all_lines();
+        }
+        linking_from = null;
+      }
+    });
+
+    let drag = false;
+    let sx = 0;
+    let sy = 0;
+    let ox = 0;
+    let oy = 0;
+
+    head.addEventListener('mousedown', (e) => {
+      drag = true;
+      sx = e.clientX;
+      sy = e.clientY;
+      ox = parseFloat(card.style.left || '0');
+      oy = parseFloat(card.style.top || '0');
+      e.stopPropagation();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!drag) return;
+      const dx = (e.clientX - sx) / scale;
+      const dy = (e.clientY - sy) / scale;
+      const nx = ox + dx;
+      const ny = oy + dy;
+      card.style.left = nx + 'px';
+      card.style.top = ny + 'px';
+      node.x = nx;
+      node.y = ny;
+      redraw_all_lines();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!drag) return;
+      drag = false;
+      save_all();
+    });
+  }
+
+
+
+
+
+
+
+
+
+
+
+  function mk_link_id() {
+    return 'ln_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
+  }
+
+  function esc(s) {
+    return (s || '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+  }
+
+  function center_of(card) {
+    const x = parseFloat(card.style.left || '0');
+    const y = parseFloat(card.style.top || '0');
+    const w = card.offsetWidth || 260;
+    const h = card.offsetHeight || 110;
+    return { x: x + w / 2, y: y + h / 2 };
+  }
+
+  function world_to_screen(pt) {
+    return {
+      x: pt.x * scale + pos.x,
+      y: pt.y * scale + pos.y
+    };
+  }
+
+  function redraw_all_lines() {
+    lineLayer.innerHTML = '';
+    lineMap = {};
+
+    for (const l of DATA.links) {
+      const a = cardMap[l.a];
+      const b = cardMap[l.b];
+      if (!a || !b) continue;
+
+      const ca = world_to_screen(center_of(a));
+      const cb = world_to_screen(center_of(b));
+
+      const dx = Math.abs(cb.x - ca.x) * 0.34;
+      const d = `M ${ca.x} ${ca.y} C ${ca.x + dx} ${ca.y}, ${cb.x - dx} ${cb.y}, ${cb.x} ${cb.y}`;
+
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('class', 'line_path');
+      lineLayer.appendChild(p);
+      lineMap[l.id] = p;
+    }
+  }
+
+  function del_card(id) {
+    const el = cardMap[id];
+    if (el) el.remove();
+    delete cardMap[id];
+
+    const hit = DATA.nodes.find((n) => n.id === id);
+    if (hit && hit.imgKey && typeof CFDB !== 'undefined') {
+    CFDB.del_blob(hit.imgKey);
+    }
+    if (blobUrlMap[id]) {
+    URL.revokeObjectURL(blobUrlMap[id]);
+    delete blobUrlMap[id];
+    }
+    
+    DATA.nodes = DATA.nodes.filter((n) => n.id !== id);
+    DATA.links = DATA.links.filter((l) => l.a !== id && l.b !== id);
+    redraw_all_lines();
+    save_all();
+  }
+
+
+
+
+
+
+
+
+
+
+
+  addBtn.addEventListener('click', () => {
+    const node = {
+      id: 'node_' + Date.now(),
+      title: 'Quick note',
+      text: 'type stuff here',
+      img: null,
+      x: Math.round((window.innerWidth / 2 - pos.x) / scale),
+      y: Math.round((window.innerHeight / 2 - pos.y) / scale),
+      createdAt: Date.now()
+    };
+    DATA.nodes.push(node);
+    mk_card(node);
+    save_all();
+  });
+
+  searchBtn.addEventListener('click', go_search);
+  searchBox.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') go_search();
+  });
+
+  function go_search() {
+    const q = (searchBox.value || '').trim().toLowerCase();
+    if (!q) return;
+    const hit = DATA.nodes.find((n) => (n.title || '').toLowerCase().includes(q) || (n.text || '').toLowerCase().includes(q));
+    if (!hit) {
+      searchBox.style.borderColor = '#ff6b6b';
+      setTimeout(() => { searchBox.style.borderColor = ''; }, 700);
+      return;
+    }
+
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+
+    pos.x = centerX - (hit.x + 140) * scale;
+    pos.y = centerY - (hit.y + 55) * scale;
+    apply_cam();
+    save_all();
+  }
+
+  async function pull_new_from_db() {
+  if (!boot_done || typeof CFDB === 'undefined') return;
+  const nv = await CFDB.get_state();
+  if(!nv || !Array.isArray(nv.nodes)) return;
+  
+  const known = new Set(DATA.nodes.map((n) => n.id));
+  for (const n of nv.nodes) {
+  if (!known.has(n.id)) {
+  DATA.nodes.push(n);
+  mk_card(n);
+  }
+}
+ DATA.links = nv.links || []; 
+  redraw_all_lines();
+}
+  
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+   if(changes.cf_last_ping) {
+   pull_new_from_db();
+   return;
+   }
+    if (!changes.cf_state) return;
+
+    const nv = changes.cf_state.newValue;
+    if (!nv || !Array.isArray(nv.nodes)) return;
+    const known = new Set(DATA.nodes.map((n) => n.id));
+    for (const n of nv.nodes) {
+      if (!known.has(n.id)) {
+        DATA.nodes.push(n);
+        mk_card(n);
+      }
+    }
+    DATA.links = nv.links || [];
+    redraw_all_lines();
+  });
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
