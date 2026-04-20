@@ -34,10 +34,15 @@
         }, 1300);
     }
 
-    chrome.runtime.onMessage.addListener((msg) => {
+    chrome.runtime.onMessage.addListener((msg,_sender,sendResponse) => {
         if (!msg) return;
         if (msg.type === 'CF_CLIP_OK') {
             show_toast('Clip sent to Canvas-Flow');
         }
+     if (msg.type === 'CF_GET_SELECTION') {
+            const s = window.getSelection ? String(window.getSelection()) : '';
+             sendResponse({ text: s  || '' });
+            return true;
+     }
     });
 })();
