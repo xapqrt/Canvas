@@ -1,3 +1,5 @@
+importScripts('db.js');
+
 chrome.runtime.onInstalled.addListener(() => {
   console.log('here');
   chrome.contextMenus.removeAll(() => {
@@ -44,16 +46,31 @@ function mk_id() {
   return 'node_' + Date.now() + '_' + Math.floor(Math.random() * 999999);
 }
 
-function save_clip(temp_data) {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(['cf_state'], (all) => {
-      const s = all.cf_state || { nodes: [], links: [], camera: { x: 0, y: 0, scale: 1 } };
-      s.nodes.push(temp_data);
-      chrome.storage.local.set({ cf_state: s }, () => {
-        resolve();
-      });
-    });
-  });
+let temp_data_cache = null;
+
+async function boot_once() {
+if (temp_data_cache) return;
+try {
+  temp_data_cache = await CFDB.hydrate_state_from_storage();
+} catch (e) {
+console.log('boot fail', e);
+temp_data_cache = { nodes: [], links: [], camera: { x: 0, y: 0, scale: 1 }, meta: { seededAt: Date.now(), updatedAt: Date.now() } };
+}
+}
+
+async function save_clip(data) {
+ await boot_once();
+if (temp_data_img) {
+    const k = await CFDB.save_shot(temp_data.id, temp_data.img);
+    if (k) {
+        tempt_data.imgkey = k;
+        temp_data.img = null;
+    }
+}
+temp_data.cache.nodes = temp_data_cache.nodes || [];
+temp_data_cache.nodes.push(temp_data);
+await CFDB.set_state(temp_data_cache);
+chrome.storage.local.set({ cf_last_ping: Date.now() });
 }
 
 function get_tab_selection(tab_id) {
