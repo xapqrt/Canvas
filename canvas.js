@@ -454,7 +454,13 @@ const oldCard = cardMap[line_mode];
   }
 }
  DATA.links = nv.links || []; 
-  redraw_all_lines();
+ if (nv.camera) {}
+   DATA.camera = nv.camera;
+   pos.x = DATA.camera.x || pos.x;
+    pos.y = DATA.camera.y || pos.y;
+   scale = DATA.camera.scale || scale;
+}
+ redraw_all_lines();
 }
   
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -477,6 +483,11 @@ const oldCard = cardMap[line_mode];
     DATA.links = nv.links || [];
     redraw_all_lines();
   });
+
+setInterval(() => {
+ if(!boot_done) return;
+ pull_new_from_db();
+}, 1800);
 })();
 
 
