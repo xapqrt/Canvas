@@ -39,7 +39,10 @@
         if (msg.type === 'CF_CLIP_OK') {
             show_toast('Clip sent to Canvas-Flow');
         }
-     if (msg.type === 'CF_GET_SELECTION') {
+    if(msg.type === 'CF_TOAST_INLINE') {
+        show_toast(msg.msg || 'Sent');
+    }
+        if (msg.type === 'CF_GET_SELECTION') {
             const s = window.getSelection ? String(window.getSelection()) : '';
              sendResponse({ text: s  || '' });
             return true;

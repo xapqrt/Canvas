@@ -30,6 +30,22 @@ chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'CF_OPEN_CANVAS') {
     chrome.tabs.create({ url: chrome.runtime.getURL('canvas.html') });
   }
+if (msg.type === 'CF_QUICK_CLIP') {
+const node_id = mk_id();
+const temp_data = {
+id: node_id,
+title: msg.title || 'Untitled tab',
+url: msg.pageURL || '',
+text: msg.text || '',
+img:null
+x: 130 + Math.floor(Math.random() * 120),
+y: 130 + Math.floor(Math.random() * 120),
+createdAt: Date.now()
+};
+save_clip(temp_data).then(() => {
+chrome.storage.local.set({ cf_last_ping: Date.now() });
+});
+}
 });
 
 
