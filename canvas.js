@@ -7,7 +7,9 @@
   const searchBox = document.getElementById('search_box');
   const searchBtn = document.getElementById('search_btn');
   const addBtn = document.getElementById('add_note_btn');
-
+  const resetBtn = document.getElementById('reset_view_btn');
+  const clearBtn = document.getElementById('clear_all_btn');
+  
   let scale = 1;
   let pos = { x: 0, y: 0 };
   let isPanning = false;
@@ -18,7 +20,7 @@
   let cardMap = {};
   let lineMap = {};
   let blobUrlMap = {};
-  let linking_from = null;
+  let linking_from = null;     
   let boot_done = false
   let line_mode = null;
   let preview_line = null;
@@ -417,6 +419,35 @@ const oldCard = cardMap[line_mode];
     save_all();
   });
 
+ resetBtn.addEventListener('click', () => {
+  pos.x = 0;
+  pos.y = 0;
+  scale = 1
+  apply_cam();
+  save_all();
+ });
+ 
+ clearBtn.addEventListener('click', () => {
+ const ok = confirm('delete everthing?');
+ if (!ok) return;
+ for (let i = 0; i < DATA.nodes.length; i++) {
+ const n = DATA.nodes[i];
+ if (n.imgKey && typeof CFDB !== 'undefined') {
+ await CFDB.del_blob(n.imgKey);
+ }
+ if (blobUrlMap[n.id]) {
+   URL.revokeObjectURL(blobUrlMap[n.id]);
+ }
+ } 
+  blobUrlMap = {};
+ DATA.nodes = [];
+ DATA.links = [];
+ cardsLayer.innerHTML = '';
+ cardMap = {};
+ redraw_all_lines();
+ save_all();
+});
+ 
   searchBtn.addEventListener('click', go_search);
   searchBox.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') go_search();
