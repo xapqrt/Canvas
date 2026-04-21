@@ -19,9 +19,12 @@
   let lineMap = {};
   let blobUrlMap = {};
   let linking_from = null;
-let boot_done = false
- 
- kick_boot();
+  let boot_done = false
+  let line_mode = null;
+  let preview_line = null;
+  let preview_to = null;
+
+kick_boot();
  
  async function kick_boot() {
   try {
@@ -29,7 +32,7 @@ let boot_done = false
       await CFDB.hydrate_state_from_storage();
        DATA = await CFDB.get_state();
     }else{
-      DATA = await new Promise((resolve) => {)
+      DATA = await new Promise((resolve) => {
        chrome.storage.local.get(['cf_state'], (all) => resolve(all.cf_state || DATA));
       });
     }
@@ -100,7 +103,20 @@ async function put_img_if_any(node,body) {
   }
 }
 
- 
+function card_center_world(nodeId) {
+ const card = cardMap[nodeId];
+ if (!card) return null;
+ return center_of(card);
+}
+
+function make_path_world(a,b) {
+ const ca = world_to_screen(a);
+ const cb = world_to_screen(b);
+ const dx = Math.abs(cb.x - ca.x) * 0.34;
+  return `M ${ca.x} ${ca.y} C ${ca.x + dx} ${ca.y}, ${cb.x - dx} ${cb.y}, ${cb.x} ${cb.y}`;
+}
+
+
 
 
 
@@ -209,17 +225,30 @@ stage.addEventListener('mousedown', (e) => {
 
     dot.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!linking_from) {
-        linking_from = node.id;
+      if (!line_mode) {
+        line_mode = node.id;
         dot.style.background = '#ff934f';
-        setTimeout(() => { dot.style.background = ''; }, 500);
-      } else {
-        if (linking_from !== node.id) {
-          DATA.links.push({ id: mk_link_id(), a: linking_from, b: node.id });
+         setTimeout(() => { dot.style.background = ''; }, 1200);
+          const c = card_center_world(node.id);
+          if (c) {
+             preview_from = c;
+            if (!preview_line) {
+             preview_line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+              preview_line.setAttribute('class','line_path');
+             preview_line.setAttribute('stroke-dasharray','6 5');
+              lineLayer.appendChild(preview_line);
+            }
+          }
+     } else {
+        if (line_mode !== node.id) {
+          DATA.links.push({ id: mk_link_id(), a: line_mode, b: node.id });
           save_all();
           redraw_all_lines();
         }
-        linking_from = null;
+        line_mode = null;
+       preview_from = null;
+        if (preview_line) preview_line.remove();
+          preview_line = null;
       }
     });
 
@@ -320,6 +349,24 @@ stage.addEventListener('mousedown', (e) => {
     }
   }
 
+  window.addEventListener('mousemove', (e) => {
+   if (!line_mode || !preview_line || !preview_from) return;
+  const rect = stage.getBoundingClientRect();
+  const worldMouse = {
+  x: (e.clientX - rect.left - pos.x) / scale,
+  y: (e.clientY - rect.top - pos.y) / scale
+  };
+  preview_line.setAttribute('d',make_path_world(preview_from,worldMouse));
+});
+  
+  window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  link_mode = null;
+  preview_from = null;
+  if (preview_line) preview_line.remove();
+  preview_line = null;
+  });
+  
   function del_card(id) {
     const el = cardMap[id];
     if (el) el.remove();
