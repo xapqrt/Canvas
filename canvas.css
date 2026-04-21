@@ -87,6 +87,7 @@ html, body {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  overflow: visible;
 }
 
 #canvas_wrapper {
@@ -181,6 +182,16 @@ html, body {
   stroke: var(--line);
   stroke-width: 2;
   fill: none;
+transition: d .08s linear;
+}
+
+.node_card {
+transition: box-shadow .16s ease, transform .16s ease;
+}
+
+.node_card.linking {
+box-shadow: 0 0 0 2px rgba(255, 147, 79, 0.8), 0 14px 30px rgba(0,0,0,0.3);
+  transform: translateY(-2px);
 }
 
 @media (max-width: 700px) {

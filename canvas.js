@@ -227,6 +227,7 @@ stage.addEventListener('mousedown', (e) => {
       e.stopPropagation();
       if (!line_mode) {
         line_mode = node.id;
+       card.classList.add('linking');
         dot.style.background = '#ff934f';
          setTimeout(() => { dot.style.background = ''; }, 1200);
           const c = card_center_world(node.id);
@@ -245,6 +246,8 @@ stage.addEventListener('mousedown', (e) => {
           save_all();
           redraw_all_lines();
         }
+       const oldCard = cardMap[line_mode];
+       if (oldCard) oldCard.classList.remove('linking');
         line_mode = null;
        preview_from = null;
         if (preview_line) preview_line.remove();
@@ -361,6 +364,8 @@ stage.addEventListener('mousedown', (e) => {
   
   window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+const oldCard = cardMap[line_mode];
+ if (oldCard) oldCard.classList.remove('linking');
   link_mode = null;
   preview_from = null;
   if (preview_line) preview_line.remove();
