@@ -8,6 +8,7 @@
   const searchBtn = document.getElementById('search_btn');
   const addBtn = document.getElementById('add_note_btn');
   const addGroupBtn = document.getElementById('add_group_btn');
+  const autoPackBtn = document.getElementById('auto_pack_btn');
   const resetBtn = document.getElementById('reset_view_btn');
   const clearBtn = document.getElementById('clear_all_btn');
   
@@ -474,7 +475,33 @@ mk_card(node);
 save_all();
 });
 
-  resetBtn.addEventListener('click', () => {
+autoPackBtn.addEventListener('click', () => {
+if(!DATA.nodes.length) return;
+const cols = Math.max(2,Math.floor(Math.sqrt(DATA.nodes.length)));
+const gapX = 330;
+const gapY = 220;
+const startX = Math.round((window.innerWidth / 2 - pos.x) / scale) - gapX;
+const startY = Math.round((window.innerHeight / 2 - pos.y) / scale) - gapY;
+
+for(let i=0;i<DATA.nodes.length;i++) {
+const n = DATA.nodes[i];
+const cx = i % cols;
+const cy = Math.floor(i / cols);
+ n.x = startX + cx * gapX + Math.floor((Math.random() - 0.5) * 40);
+      n.y = startY + cy * gapY + Math.floor((Math.random() - 0.5) * 30);
+const el = cardMap[n.id];
+if (el) {
+el.style.left = n.x + 'px';
+el.style.top = n.y + 'px';
+}
+}
+
+redraw_all_lines();
+save_all();
+});
+
+
+resetBtn.addEventListener('click', () => {
   pos.x = 0;
   pos.y = 0;
   scale = 1
