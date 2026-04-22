@@ -76,15 +76,26 @@ temp_data_cache = { nodes: [], links: [], camera: { x: 0, y: 0, scale: 1 }, meta
 
 async function save_clip(data) {
  await boot_once();
-if (temp_data_img) {
+let live = temp_data_cache;
+try {
+live = await CFDB.get_state();
+} catch (e) {
+console.log('db read fail', e);
+}
+if (!live || typeof live !== 'object') live = { nodes: [], links: [], camera: { x: 0, y: 0, scale: 1 } };
+
+ if (temp_data_img) {
     const k = await CFDB.save_shot(temp_data.id, temp_data.img);
     if (k) {
         tempt_data.imgkey = k;
         temp_data.img = null;
     }
 }
-temp_data.cache.nodes = temp_data_cache.nodes || [];
-temp_data_cache.nodes.push(temp_data);
+
+live.nodes = live.nodes || [];
+live.links = live.links || [];
+live.nodes.push(data);
+temp_data_cache = live;
 await CFDB.set_state(temp_data_cache);
 chrome.storage.local.set({ cf_last_ping: Date.now() });
 }
