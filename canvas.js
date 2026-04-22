@@ -208,7 +208,28 @@ stage.addEventListener('mousedown', (e) => {
     txt.className = 'txt';
     txt.textContent = node.text || '';
     body.appendChild(txt);
-   put_img_if_any(node,body);
+  
+  if (node.url) {
+   const a = document.createElement('a');
+   a.href = node.url;
+   a.target = '_blank';
+   a.rel = 'noreferrer noopener';
+   a.textContent = short_url(node.url);
+   a.style.display = 'inline-block';
+   a.style.marginBottom = '8px';
+   a.style.fontsize = '11px';
+   a.style.color = '#2b5e7e';
+    body.appendChild(a);
+  }
+ 
+  if (node.createdAt) {
+  const m = document.createElement('div');
+  m.className = 'meta';
+  m.textContent = tiny_time(node.createdAt) + (node.source ? '-' + node.source : '');
+  body.appendChild(m);
+  }
+  
+    put_img_if_any(node,body);
 
     const dot = document.createElement('div');
     dot.className = 'link_dot';
@@ -316,6 +337,22 @@ stage.addEventListener('mousedown', (e) => {
     }[c]));
   }
 
+ function short_url(u) {
+ try {
+   const x = new URL(u);
+   const t = (x.hostname + x.pathname).replace(/\/$/, '');
+    return t.length > 44 ? t.slice(0,44) + '...' : t;
+ }catch (e) {
+   return (u || '').slice(0, 44);
+ }
+}
+ 
+ function tiny_time(ts) {
+ const d = new Date(ts);
+ if (isNaN(d.getTime())) return 'unknown';
+ return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+ }
+ 
   function center_of(card) {
     const x = parseFloat(card.style.left || '0');
     const y = parseFloat(card.style.top || '0');

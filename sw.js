@@ -38,6 +38,7 @@ title: msg.title || 'Untitled tab',
 url: msg.pageURL || '',
 text: msg.text || '',
 img:null
+source: 'menu',
 x: 130 + Math.floor(Math.random() * 120),
 y: 130 + Math.floor(Math.random() * 120),
 createdAt: Date.now()
@@ -148,6 +149,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     url: pageUrl,
     text,
     img: shot,
+    source: 'menu',
     x: 100 + Math.floor(Math.random() * 120),
     y: 100 + Math.floor(Math.random() * 120),
     createdAt: Date.now()

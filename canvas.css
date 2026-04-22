@@ -158,6 +158,12 @@ html, body {
   margin-bottom: 8px;
 }
 
+.node_body .meta {
+  margin-top: 8px;
+  font-size: 11px
+  opacity: 0.66;
+}
+
 .node_body img {
   width: 100%;
   max-height: 140px;
