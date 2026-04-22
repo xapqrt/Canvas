@@ -7,6 +7,7 @@
   const searchBox = document.getElementById('search_box');
   const searchBtn = document.getElementById('search_btn');
   const addBtn = document.getElementById('add_note_btn');
+  const addGroupBtn = document.getElementById('add_group_btn');
   const resetBtn = document.getElementById('reset_view_btn');
   const clearBtn = document.getElementById('clear_all_btn');
   
@@ -194,6 +195,7 @@ stage.addEventListener('mousedown', (e) => {
   function mk_card(node) {
     const card = document.createElement('div');
     card.className = 'node_card';
+    if(node.kind === 'group') (card.classList.add('group'));
     card.dataset.id = node.id;
     card.style.left = (node.x || 0) + 'px';
     card.style.top = (node.y || 0) + 'px';
@@ -456,7 +458,23 @@ const oldCard = cardMap[line_mode];
     save_all();
   });
 
- resetBtn.addEventListener('click', () => {
+addGroupBtn.addEventListener('click', () => {
+const node = {
+id: 'node_' + Date.now(),
+title: 'Cluster',
+text: 'drop related notes around here',
+img: null,
+kind: 'group',
+x:Math.round(window.innerWidth / 2 - pos.x) / scale),
+y:Math.round(window.innerHeight / 2 - pos.y) / scale),
+ createAt: Date.now()
+}:
+DATA.nodes.push(node);
+mk_card(node);
+save_all();
+});
+
+  resetBtn.addEventListener('click', () => {
   pos.x = 0;
   pos.y = 0;
   scale = 1
