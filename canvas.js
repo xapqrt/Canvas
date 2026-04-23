@@ -34,6 +34,7 @@
   let preview_to = null;
   let selected_id = null;
   let top_hidden = false;
+  let hide_timer = null;
   
   kick_boot();
  
@@ -768,6 +769,17 @@ window.addEventListener('keydown', (e) => {
   if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   top_hidden = !top_hidden;
  topBar.style.display = top_hidden ? 'none' : 'flex';
+});
+
+window.addEventListener('mousemove', () => {
+if (!top_hidden) return;
+if(e.client < 22) {
+ topBar.style.display = 'flex';
+ if (hide_timer) clearTimeout(hide_timer);
+ hide_timer = setTimeout(() => {
+ if (top_hidden) topBar.style.display = 'none';
+ }, 1300);
+}
 });
 })();
 
