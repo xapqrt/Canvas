@@ -25,6 +25,11 @@ chrome.action.onClicked.addListener(() => {
   chrome.tabs.create({ url: chrome.runtime.getURL('canvas.html') });
 });
 
+chrome.commands.onCommand.addListener((cmd) => {
+if (cmd !== 'open-canvas') return;
+  chrome.tabs.create({ url: chrome.runtime.getURL('canvas.html') });
+});
+
 chrome.runtime.onMessage.addListener((msg) => {
   if (!msg) return;
   if (msg.type === 'CF_OPEN_CANVAS') {

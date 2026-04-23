@@ -32,6 +32,16 @@
             "default_title": "Open Canvas-Flow",
             "default_popup": "popup.html"
         },
+        "commands": {
+               "open-canvas": {
+               "suggested_key": {
+                   "default": "Ctrl+Shift+Y",
+                   "mac": "Command+Shift+Y"
+               },
+                "description": "Open Canvas-Flow workspace"
+            }
+        },
+       
         "web_accessible_resources": [
             {
                 "resources": [
