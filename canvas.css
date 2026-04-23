@@ -160,7 +160,7 @@ html, body {
 
 .node_body .meta {
   margin-top: 8px;
-  font-size: 11px
+  font-size: 11px;
   opacity: 0.66;
 }
 
@@ -217,4 +217,18 @@ box-shadow: 0 0 0 2px rgba(255, 147, 79, 0.8), 0 14px 30px rgba(0,0,0,0.3);
   .node_card {
     width: 230px;
   }
+}
+
+#stats_hud {
+  position: fixed;
+  left: 14px;
+  bottom: 12px;
+  z-index: 999;
+  background: rgba(10, 19, 28, 0.78);
+  border: 1px solid rgba(126, 188, 220, 0.24);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #d7eefb;
+  backdrop-filter: blur(6px);
 }

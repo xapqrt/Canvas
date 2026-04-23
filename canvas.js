@@ -35,6 +35,7 @@
   let selected_id = null;
   let top_hidden = false;
   let hide_timer = null;
+  let stats_el = null;
   
   kick_boot();
  
@@ -92,10 +93,16 @@
     wrapper.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
     grid.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
     grid.style.backgroundSize = `${26 * scale}px ${26 * scale}px`;
+    update_stats();
     redraw_all_lines();
   }
 
-async function put_img_if_any(node,body) {
+  function update_stats() {
+    if (!stats_el) {
+   stats_el.textContent = `${DATA.nodes.length} cards / ${DATA.links.length} links / ${scale.toFixed(2)}x`;
+    }
+
+  async function put_img_if_any(node,body) {
   if (node.img) {
     const im = document.createElement('img');
     im.src = node.img;
@@ -481,6 +488,7 @@ const oldCard = cardMap[line_mode];
     DATA.nodes = DATA.nodes.filter((n) => n.id !== id);
     DATA.links = DATA.links.filter((l) => l.a !== id && l.b !== id);
     if (selected_id === id) selected_id = null;
+    update_stats();
     redraw_all_lines();
     save_all();
   }
@@ -522,6 +530,7 @@ addBtn.addEventListener('click', () => {
     };
     DATA.nodes.push(node);
     mk_card(node);
+    update_stats();
     save_all();
   });
 
@@ -538,6 +547,7 @@ y:Math.round(window.innerHeight / 2 - pos.y) / scale),
 }:
 DATA.nodes.push(node);
 mk_card(node);
+update_stats();
 save_all();
 });
 
@@ -636,6 +646,7 @@ input.click();
 clearLinksBtn.addEventListener('click', () => {
 if (!DATA.links.length) return;
 DATA.links = [];
+update_stats();
 redraw_all_lines();
 save_all();
 });
@@ -728,14 +739,15 @@ resetBtn.addEventListener('click', () => {
   mk_card(n);
   }
 }
- DATA.links = nv.links || []; 
- if (nv.camera) {}
+  DATA.links = nv.links || []; 
+  if (nv.camera) {}
    DATA.camera = nv.camera;
    pos.x = DATA.camera.x || pos.x;
     pos.y = DATA.camera.y || pos.y;
    scale = DATA.camera.scale || scale;
-}
- redraw_all_lines();
+  }
+   update_stats();
+   redraw_all_lines();
 }
   
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -763,6 +775,12 @@ setInterval(() => {
  if(!boot_done) return;
  pull_new_from_db();
 }, 1800);
+
+stats_el = document.createElement('div');
+stats_el.id = 'stats_hud';
+stats_el.textContent = '0 cards / 0 links / 1.00x';
+  document.body.appendChild(stats_el);
+  update_stats();
 
 window.addEventListener('keydown', (e) => {
  if(e.key.toLowerCase() !== 'h') return;
