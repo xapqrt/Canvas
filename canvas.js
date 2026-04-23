@@ -493,7 +493,7 @@ const oldCard = cardMap[line_mode];
     save_all();
   }
 
-function clone_card(id) {
+async function clone_card(id) {
  const src = DATA.nodes.find((n) => n.id === id);
  if (!src) return;
  const nn = {
@@ -503,8 +503,24 @@ function clone_card(id) {
    y: (src.y || 0) + 36,
    createAt: Date.now()
   };
+  
+   if (src.imgKey && typeof CFDB !== 'undefined') {
+      try {
+        const u = await CFDB.get_blob_url(src.imgKey);
+        if (u) {
+          const b = await fetch(u).then((r) => r.blob());
+          URL.revokeObjectURL(u);
+          const d = await blob_to_data_url(b);
+          const newKey = await CFDB.save_shot(nn.id, d);
+          if (newKey) nn.imgKey = newKey;
+        }
+      } catch (e) {
+        console.log('clone img fail', e);
+      }
+    }
   DATA.nodes.push(nn);
   mk_card(nn);
+ update_stats();
   save_all();
 }
 
