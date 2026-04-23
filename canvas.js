@@ -29,8 +29,9 @@
   let line_mode = null;
   let preview_line = null;
   let preview_to = null;
+  let selected_id = null;
 
-kick_boot();
+  kick_boot();
  
  async function kick_boot() {
   try {
@@ -246,6 +247,13 @@ stage.addEventListener('mousedown', (e) => {
 
     cardMap[node.id] = card;
 
+    card.addEventListener('click', (e) => {
+     if (e.target.closest('.del_btn') || e.target.closest('.link_dot')) return;
+     if (selected_id && cardMap[selected_id]) cardMap[selected_id].classList.remove('selected');
+     selected_id = node.id;
+     card.classList.add('selected');
+    });
+    
     head.querySelector('.del_btn').addEventListener('click', (e) => {
       e.stopPropagation();
       del_card(node.id);
@@ -416,7 +424,14 @@ stage.addEventListener('mousedown', (e) => {
 });
   
   window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected_id) {
+   const id = selected_id;
+   selected_id = null;
+   del_card(id);
+  return;
+  }
+  
+    if (e.key !== 'Escape') return;
 const oldCard = cardMap[line_mode];
  if (oldCard) oldCard.classList.remove('linking');
   link_mode = null;
@@ -441,6 +456,7 @@ const oldCard = cardMap[line_mode];
     
     DATA.nodes = DATA.nodes.filter((n) => n.id !== id);
     DATA.links = DATA.links.filter((l) => l.a !== id && l.b !== id);
+    if (selected_id === id) selected_id = null;
     redraw_all_lines();
     save_all();
   }
