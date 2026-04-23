@@ -11,6 +11,7 @@
   const autoPackBtn = document.getElementById('auto_pack_btn');
   const exportBtn = document.getElementById('export_btn');
   const importBtn = document.getElementById('import_btn');
+  const clearLinksBtn = document.getElementById('clear_links_btn');
   const resetBtn = document.getElementById('reset_view_btn');
   const clearBtn = document.getElementById('clear_all_btn');
   
@@ -592,6 +593,13 @@ save_all();
 }
 };
 input.click();
+});
+
+clearLinksBtn.addEventListener('click', () => {
+if (!DATA.links.length) return;
+DATA.links = [];
+redraw_all_lines();
+save_all();
 });
 
 resetBtn.addEventListener('click', () => {
