@@ -425,7 +425,13 @@ stage.addEventListener('mousedown', (e) => {
 });
   
   window.addEventListener('keydown', (e) => {
-  if ((e.key === 'Delete' || e.key === 'Backspace') && selected_id) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && selected_id) {
+  e.preventDefault();
+  clone_card(selected_id);
+  return;
+  }
+  
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected_id) {
    const id = selected_id;
    selected_id = null;
    del_card(id);
@@ -462,6 +468,22 @@ const oldCard = cardMap[line_mode];
     save_all();
   }
 
+function clone_card(id) {
+ const src = DATA.nodes.find((n) => n.id === id);
+ if (!src) return;
+ const nn = {
+  ...src,
+  id: 'node' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+   x: (src.x || 0) + 36,
+   y: (src.y || 0) + 36,
+   createAt: Date.now()
+  };
+  DATA.nodes.push(nn);
+  mk_card(nn);
+  save_all();
+}
+
+ 
 
 
 
@@ -471,8 +493,7 @@ const oldCard = cardMap[line_mode];
 
 
 
-
-  addBtn.addEventListener('click', () => {
+addBtn.addEventListener('click', () => {
     const node = {
       id: 'node_' + Date.now(),
       title: 'Quick note',
