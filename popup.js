@@ -26,3 +26,20 @@ document.getElementById('quick_clip_btn').addEventListener('click', async () => 
     window.close();
     });
 }); 
+
+document.getElementbyId('open_help_btn').addEventListener('click', () => {
+chrome.tabs.create({
+     url: 'data:text/html;charset=utf-8,' + encodeURIComponent(`
+        <html><body style="font-family:system-ui;background:#0e1720;color:#e6f6ff;padding:24px;line-height:1.6">
+        <h2>Canvas-Flow Hotkeys</h2>
+        <ul>
+         <li><b>Delete / Backspace</b>: delete selected card</li>
+          <li><b>Cmd/Ctrl + D</b>: clone selected card</li>
+           <li><b>H</b>: hide/show toolbar</li>
+            <li><b>Escape</b>: cancel linking mode</li>
+            <ul>
+            </body></html>
+        `)
+    });
+    window.close();
+});
