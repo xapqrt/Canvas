@@ -12,6 +12,7 @@
   const exportBtn = document.getElementById('export_btn');
   const importBtn = document.getElementById('import_btn');
   const clearLinksBtn = document.getElementById('clear_links_btn');
+  const fitBtn = document.getElementById('fit_btn');
   const resetBtn = document.getElementById('reset_view_btn');
   const clearBtn = document.getElementById('clear_all_btn');
   
@@ -621,6 +622,29 @@ if (!DATA.links.length) return;
 DATA.links = [];
 redraw_all_lines();
 save_all();
+});
+
+fitBtn.addEventListener('click', () => {
+ if (!DATA.nodes.length) return;
+ let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const n of DATA.nodes) {
+    minX = Math.min(minX, n.x || 0);
+    minY = Math.min(minY, n.y || 0);
+    maxX = Math.max(maxX, (n.x || 0) + 280);
+    maxY = Math.max(maxY, (n.y || 0) + 150);
+  }
+   const w = maxX - minX + 120;
+   const h = maxY - minY + 120;
+  const sx = window.innerWidth / w;
+  const sy = window.innerHeight / h;
+  scale = Math.max(0.2, Math.min(1.4, Math.min(sx, sy)));
+ pos.x = (window.innerWidth - (minX + maxX) * scale) / 2;
+ pos.y = (window.innerHeight - (minY + maxY) * scale) / 2;
+ aaply_cam();
+ save_all();
 });
 
 resetBtn.addEventListener('click', () => {
