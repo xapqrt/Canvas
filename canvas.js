@@ -9,6 +9,8 @@
   const addBtn = document.getElementById('add_note_btn');
   const addGroupBtn = document.getElementById('add_group_btn');
   const autoPackBtn = document.getElementById('auto_pack_btn');
+  const exportBtn = document.getElementById('export_btn');
+  const importBtn = document.getElementById('import_btn');
   const resetBtn = document.getElementById('reset_view_btn');
   const clearBtn = document.getElementById('clear_all_btn');
   
@@ -356,7 +358,16 @@ stage.addEventListener('mousedown', (e) => {
  return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
  }
  
-  function center_of(card) {
+  function blob_to_data_url(blob) {
+  return new Promise((resolve,reject) => {
+   const fr = new FileReader();
+ fr.onload = () => resolve(fr.result);
+ fr.onerror = () => reject(fr.error);
+ fr.readAsDataURL(blob);
+  });
+}
+ 
+ function center_of(card) {
     const x = parseFloat(card.style.left || '0');
     const y = parseFloat(card.style.top || '0');
     const w = card.offsetWidth || 260;
@@ -500,6 +511,72 @@ redraw_all_lines();
 save_all();
 });
 
+exportBtn.addEventListener('click', () => {
+const blobDump = {};
+if(typeof CFDB !== 'undefined') {
+for (let i = 0; i < DATA.nodes.length; i++) {
+const n = DATA.nodes[i];
+if (!n.imgKey) continue;
+const u = await CFDB.get_blob_url(n.imgKey);
+if (!u) continue;
+try{
+    const b = await fetch(u).then((x) => x.blob());
+    const d = await blob_to_data_url(b);
+    blobDum[n.imgKey] = d;
+}catch(e) {
+console.log('here',e);
+}
+URL.revokeObjectURL(u);
+}
+}
+
+const raw = JSON.stringify({ state: DATA, blobs: blobDump}, null, 2);
+const blob = new Blob([raw], { type: 'application/json' });
+const u = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = u;
+a.download = 'canvas-flow-export-' + Date.now() + '.json';
+a.click();
+setTimeout(() => URL.revokeObjectURL(u), 600);
+});
+
+importBtn.addEventListener('click', () => {
+const input = document.createElement('input');
+input.type = 'file';
+input.accept = 'application/json';
+input.onchange = async () => {
+const f = input.files && input.files[0];
+if (!f) return;
+const txt = await f.text();
+try {
+const dta = JSON.parse(txt);
+if (!data || !data.state) return; 
+const s = data.state;
+if (!Array.isArray(s.nodes)) s.nodes = [];
+if (!Array.isArray(s.links)) s.links = [];
+
+if (typeof CFDB !== 'undefined' && data.blobs) {
+for (const n of s.nodes) {
+if (!n.imgKey || !data.blobs[n.imgKey]) continue;
+ const k = await CFDB.save_shot(n.id, data.blobs[n.imgKey]);
+   if (k) n.imgKey = k;
+}
+}
+
+DATA = s;
+cardsLayer.innerHTML = '';
+lineLayer.innerHTML = '';
+cardMap = {};
+lineMap = {};
+for (const n of DATA.nodes) mk_card(n);
+redraw_all_lines();
+save_all();
+} catch (e) {
+ console.log('bad import maybe',e);
+}
+};
+input.click();
+});
 
 resetBtn.addEventListener('click', () => {
   pos.x = 0;
