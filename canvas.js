@@ -14,6 +14,7 @@
   const importBtn = document.getElementById('import_btn');
   const clearLinksBtn = document.getElementById('clear_links_btn');
   const fitBtn = document.getElementById('fit_btn');
+  const gridBtn = document.getElementById('grid_btn');
   const resetBtn = document.getElementById('reset_view_btn');
   const clearBtn = document.getElementById('clear_all_btn');
   
@@ -36,7 +37,8 @@
   let top_hidden = false;
   let hide_timer = null;
   let stats_el = null;
-  
+  let grid_size = 26; 
+ 
   kick_boot();
  
  async function kick_boot() {
@@ -92,7 +94,7 @@
   function apply_cam() {
     wrapper.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
     grid.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
-    grid.style.backgroundSize = `${26 * scale}px ${26 * scale}px`;
+    grid.style.backgroundSize = `${grid_t * scale}px ${grid_t * scale}px`;
     update_stats();
     redraw_all_lines();
   }
@@ -695,6 +697,13 @@ fitBtn.addEventListener('click', () => {
  aaply_cam();
  save_all();
 });
+
+gridBtn.addEventListener('click', () => {
+    if (grid_t === 26) grid_t = 18;
+    else if (grid_t === 18) grid_t = 36;
+    else grid_t = 26;
+    apply_cam();
+  });
 
 resetBtn.addEventListener('click', () => {
   pos.x = 0;
