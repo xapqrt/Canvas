@@ -645,11 +645,17 @@ if (!n.imgKey || !data.blobs[n.imgKey]) continue;
 }
 
 DATA = s;
+if (!DATA.camera) DATA.camera = { x: 0, y: 0, scale: 1 };
+pos.x = DATA.camera.x || 0;
+pos.y = DATA.camera.y || 0;
+scale = DATA.camera.scale || 1;
 cardsLayer.innerHTML = '';
 lineLayer.innerHTML = '';
 cardMap = {};
 lineMap = {};
 for (const n of DATA.nodes) mk_card(n);
+aaply_cam();
+update_stats();
 redraw_all_lines();
 save_all();
 } catch (e) {
