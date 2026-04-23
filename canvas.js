@@ -396,6 +396,19 @@ stage.addEventListener('mousedown', (e) => {
     lineLayer.innerHTML = '';
     lineMap = {};
 
+    const dedupe = {};
+    for (const ln of DATA.links) {
+    const k = ln.a < ln.b ? ln.a + '__' + ln.b : ln.b + '__' + ln.a;
+     if (dedupe[k]) continue;
+     dedupe[k] = 1;
+    }
+    DATA.links = DATA.links.filter((ln) => {
+    const k = ln.a < ln.b ? ln.a + '__' + ln.b : ln.b + '__' + ln.a;
+    if (!dedupe[k]) return false;
+     dedupe[k] = 0;
+     return true;
+    });  
+    
     for (const l of DATA.links) {
       const a = cardMap[l.a];
       const b = cardMap[l.b];
