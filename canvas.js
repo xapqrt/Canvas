@@ -6,6 +6,7 @@
   const lineLayer = document.getElementById('line_layer');
   const searchBox = document.getElementById('search_box');
   const searchBtn = document.getElementById('search_btn');
+  const topBar = document.getElementById('top_bar');
   const addBtn = document.getElementById('add_note_btn');
   const addGroupBtn = document.getElementById('add_group_btn');
   const autoPackBtn = document.getElementById('auto_pack_btn');
@@ -32,7 +33,8 @@
   let preview_line = null;
   let preview_to = null;
   let selected_id = null;
-
+  let top_hidden = false;
+  
   kick_boot();
  
  async function kick_boot() {
@@ -760,6 +762,13 @@ setInterval(() => {
  if(!boot_done) return;
  pull_new_from_db();
 }, 1800);
+
+window.addEventListener('keydown', (e) => {
+ if(e.key.toLowerCase() !== 'h') return;
+  if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  top_hidden = !top_hidden;
+ topBar.style.display = top_hidden ? 'none' : 'flex';
+});
 })();
 
 
