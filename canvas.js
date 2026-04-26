@@ -559,10 +559,10 @@ title: 'Cluster',
 text: 'drop related notes around here',
 img: null,
 kind: 'group',
-x:Math.round(window.innerWidth / 2 - pos.x) / scale),
-y:Math.round(window.innerHeight / 2 - pos.y) / scale),
- createAt: Date.now()
-}:
+x: Math.round((window.innerWidth / 2 - pos.x) / scale),
+y: Math.round((window.innerHeight / 2 - pos.y) / scale),
+createdAt: Date.now()
+};
 DATA.nodes.push(node);
 mk_card(node);
 update_stats();
