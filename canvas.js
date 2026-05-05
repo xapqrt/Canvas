@@ -33,6 +33,7 @@
   let line_mode = null;
   let preview_line = null;
   let preview_to = null;
+  let preview_from = null;
   let selected_id = null;
   let top_hidden = false;
   let hide_timer = null;
@@ -94,15 +95,16 @@
   function apply_cam() {
     wrapper.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${scale})`;
     grid.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
-    grid.style.backgroundSize = `${grid_t * scale}px ${grid_t * scale}px`;
+    grid.style.backgroundSize = `${grid_size * scale}px ${grid_size * scale}px`;
     update_stats();
     redraw_all_lines();
   }
 
   function update_stats() {
-    if (!stats_el) {
-   stats_el.textContent = `${DATA.nodes.length} cards / ${DATA.links.length} links / ${scale.toFixed(2)}x`;
+    if (stats_el) {
+      stats_el.textContent = `${DATA.nodes.length} cards / ${DATA.links.length} links / ${scale.toFixed(2)}x`;
     }
+  }
 
   async function put_img_if_any(node,body) {
   if (node.img) {
@@ -467,7 +469,7 @@ stage.addEventListener('mousedown', (e) => {
     if (e.key !== 'Escape') return;
 const oldCard = cardMap[line_mode];
  if (oldCard) oldCard.classList.remove('linking');
-  link_mode = null;
+  line_mode = null;
   preview_from = null;
   if (preview_line) preview_line.remove();
   preview_line = null;
@@ -550,77 +552,77 @@ addBtn.addEventListener('click', () => {
     mk_card(node);
     update_stats();
     save_all();
-  });
+});
 
 addGroupBtn.addEventListener('click', () => {
-const node = {
-id: 'node_' + Date.now(),
-title: 'Cluster',
-text: 'drop related notes around here',
-img: null,
-kind: 'group',
-x: Math.round((window.innerWidth / 2 - pos.x) / scale),
-y: Math.round((window.innerHeight / 2 - pos.y) / scale),
-createdAt: Date.now()
-};
-DATA.nodes.push(node);
-mk_card(node);
-update_stats();
-save_all();
+  const node = {
+    id: 'node_' + Date.now(),
+    title: 'Cluster',
+    text: 'drop related notes around here',
+    img: null,
+    kind: 'group',
+    x: Math.round((window.innerWidth / 2 - pos.x) / scale),
+    y: Math.round((window.innerHeight / 2 - pos.y) / scale),
+    createdAt: Date.now()
+  };
+  DATA.nodes.push(node);
+  mk_card(node);
+  update_stats();
+  save_all();
 });
 
 autoPackBtn.addEventListener('click', () => {
-if(!DATA.nodes.length) return;
-const cols = Math.max(2,Math.floor(Math.sqrt(DATA.nodes.length)));
-const gapX = 330;
-const gapY = 220;
-const startX = Math.round((window.innerWidth / 2 - pos.x) / scale) - gapX;
-const startY = Math.round((window.innerHeight / 2 - pos.y) / scale) - gapY;
+  if(!DATA.nodes.length) return;
+  const cols = Math.max(2, Math.floor(Math.sqrt(DATA.nodes.length)));
+  const gapX = 330;
+  const gapY = 220;
+  const startX = Math.round((window.innerWidth / 2 - pos.x) / scale) - gapX;
+  const startY = Math.round((window.innerHeight / 2 - pos.y) / scale) - gapY;
 
-for(let i=0;i<DATA.nodes.length;i++) {
-const n = DATA.nodes[i];
-const cx = i % cols;
-const cy = Math.floor(i / cols);
- n.x = startX + cx * gapX + Math.floor((Math.random() - 0.5) * 40);
-      n.y = startY + cy * gapY + Math.floor((Math.random() - 0.5) * 30);
-const el = cardMap[n.id];
-if (el) {
-el.style.left = n.x + 'px';
-el.style.top = n.y + 'px';
-}
-}
+  for(let i=0; i<DATA.nodes.length; i++) {
+    const n = DATA.nodes[i];
+    const cx = i % cols;
+    const cy = Math.floor(i / cols);
+    n.x = startX + cx * gapX + Math.floor((Math.random() - 0.5) * 40);
+    n.y = startY + cy * gapY + Math.floor((Math.random() - 0.5) * 30);
+    const el = cardMap[n.id];
+    if (el) {
+      el.style.left = n.x + 'px';
+      el.style.top = n.y + 'px';
+    }
+  }
 
-redraw_all_lines();
-save_all();
+  redraw_all_lines();
+  save_all();
 });
 
-exportBtn.addEventListener('click', () => {
-const blobDump = {};
-if(typeof CFDB !== 'undefined') {
-for (let i = 0; i < DATA.nodes.length; i++) {
-const n = DATA.nodes[i];
-if (!n.imgKey) continue;
-const u = await CFDB.get_blob_url(n.imgKey);
-if (!u) continue;
-try{
-    const b = await fetch(u).then((x) => x.blob());
-    const d = await blob_to_data_url(b);
-    blobDum[n.imgKey] = d;
-}catch(e) {
-console.log('here',e);
-}
-URL.revokeObjectURL(u);
-}
-}
+exportBtn.addEventListener('click', async () => {
+  const blobDump = {};
+  if (typeof CFDB !== 'undefined') {
+    for (let i = 0; i < DATA.nodes.length; i++) {
+      const n = DATA.nodes[i];
+      if (!n.imgKey) continue;
+      const u = await CFDB.get_blob_url(n.imgKey);
+      if (!u) continue;
+      try {
+        const b = await fetch(u).then((x) => x.blob());
+        const d = await blob_to_data_url(b);
+        blobDump[n.imgKey] = d;
+      } catch (e) {
+        console.log('here', e);
+      }
+      try { URL.revokeObjectURL(u); } catch (e) {}
+    }
+  }
 
-const raw = JSON.stringify({ state: DATA, blobs: blobDump}, null, 2);
-const blob = new Blob([raw], { type: 'application/json' });
-const u = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = u;
-a.download = 'canvas-flow-export-' + Date.now() + '.json';
-a.click();
-setTimeout(() => URL.revokeObjectURL(u), 600);
+  const raw = JSON.stringify({ state: DATA, blobs: blobDump }, null, 2);
+  const blob = new Blob([raw], { type: 'application/json' });
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = u;
+  a.download = 'canvas-flow-export-' + Date.now() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 600);
 });
 
 importBtn.addEventListener('click', () => {
@@ -628,41 +630,41 @@ const input = document.createElement('input');
 input.type = 'file';
 input.accept = 'application/json';
 input.onchange = async () => {
-const f = input.files && input.files[0];
-if (!f) return;
-const txt = await f.text();
-try {
-const dta = JSON.parse(txt);
-if (!data || !data.state) return; 
-const s = data.state;
-if (!Array.isArray(s.nodes)) s.nodes = [];
-if (!Array.isArray(s.links)) s.links = [];
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const txt = await f.text();
+    try {
+      const dta = JSON.parse(txt);
+      if (!dta || !dta.state) return;
+      const s = dta.state;
+      if (!Array.isArray(s.nodes)) s.nodes = [];
+      if (!Array.isArray(s.links)) s.links = [];
 
-if (typeof CFDB !== 'undefined' && data.blobs) {
-for (const n of s.nodes) {
-if (!n.imgKey || !data.blobs[n.imgKey]) continue;
- const k = await CFDB.save_shot(n.id, data.blobs[n.imgKey]);
-   if (k) n.imgKey = k;
-}
-}
+      if (typeof CFDB !== 'undefined' && dta.blobs) {
+        for (const n of s.nodes) {
+          if (!n.imgKey || !dta.blobs[n.imgKey]) continue;
+          const k = await CFDB.save_shot(n.id, dta.blobs[n.imgKey]);
+          if (k) n.imgKey = k;
+        }
+      }
 
-DATA = s;
-if (!DATA.camera) DATA.camera = { x: 0, y: 0, scale: 1 };
-pos.x = DATA.camera.x || 0;
-pos.y = DATA.camera.y || 0;
-scale = DATA.camera.scale || 1;
-cardsLayer.innerHTML = '';
-lineLayer.innerHTML = '';
-cardMap = {};
-lineMap = {};
-for (const n of DATA.nodes) mk_card(n);
-aaply_cam();
-update_stats();
-redraw_all_lines();
-save_all();
-} catch (e) {
- console.log('bad import maybe',e);
-}
+      DATA = s;
+      if (!DATA.camera) DATA.camera = { x: 0, y: 0, scale: 1 };
+      pos.x = DATA.camera.x || 0;
+      pos.y = DATA.camera.y || 0;
+      scale = DATA.camera.scale || 1;
+      cardsLayer.innerHTML = '';
+      lineLayer.innerHTML = '';
+      cardMap = {};
+      lineMap = {};
+      for (const n of DATA.nodes) mk_card(n);
+      apply_cam();
+      update_stats();
+      redraw_all_lines();
+      save_all();
+    } catch (e) {
+      console.log('bad import maybe', e);
+    }
 };
 input.click();
 });
@@ -694,14 +696,14 @@ fitBtn.addEventListener('click', () => {
   scale = Math.max(0.2, Math.min(1.4, Math.min(sx, sy)));
  pos.x = (window.innerWidth - (minX + maxX) * scale) / 2;
  pos.y = (window.innerHeight - (minY + maxY) * scale) / 2;
- aaply_cam();
+ apply_cam();
  save_all();
 });
 
 gridBtn.addEventListener('click', () => {
-    if (grid_t === 26) grid_t = 18;
-    else if (grid_t === 18) grid_t = 36;
-    else grid_t = 26;
+    if (grid_size === 26) grid_size = 18;
+    else if (grid_size === 18) grid_size = 36;
+    else grid_size = 26;
     apply_cam();
   });
 
@@ -713,26 +715,26 @@ resetBtn.addEventListener('click', () => {
   save_all();
  });
  
- clearBtn.addEventListener('click', () => {
- const ok = confirm('delete everthing?');
- if (!ok) return;
- for (let i = 0; i < DATA.nodes.length; i++) {
- const n = DATA.nodes[i];
- if (n.imgKey && typeof CFDB !== 'undefined') {
- await CFDB.del_blob(n.imgKey);
- }
- if (blobUrlMap[n.id]) {
-   URL.revokeObjectURL(blobUrlMap[n.id]);
- }
- } 
+ clearBtn.addEventListener('click', async () => {
+  const ok = confirm('delete everthing?');
+  if (!ok) return;
+  for (let i = 0; i < DATA.nodes.length; i++) {
+    const n = DATA.nodes[i];
+    if (n.imgKey && typeof CFDB !== 'undefined' && CFDB.del_blob) {
+      try { await CFDB.del_blob(n.imgKey); } catch (e) { console.log('del blob fail', e); }
+    }
+    if (blobUrlMap[n.id]) {
+      try { URL.revokeObjectURL(blobUrlMap[n.id]); } catch (e) {}
+    }
+  }
   blobUrlMap = {};
- DATA.nodes = [];
- DATA.links = [];
- cardsLayer.innerHTML = '';
- cardMap = {};
- redraw_all_lines();
- save_all();
-});
+  DATA.nodes = [];
+  DATA.links = [];
+  cardsLayer.innerHTML = '';
+  cardMap = {};
+  redraw_all_lines();
+  save_all();
+ });
  
   searchBtn.addEventListener('click', go_search);
   searchBox.addEventListener('keydown', (e) => {
@@ -759,26 +761,28 @@ resetBtn.addEventListener('click', () => {
   }
 
   async function pull_new_from_db() {
-  if (!boot_done || typeof CFDB === 'undefined') return;
-  const nv = await CFDB.get_state();
-  if(!nv || !Array.isArray(nv.nodes)) return;
-  
-  const known = new Set(DATA.nodes.map((n) => n.id));
-  for (const n of nv.nodes) {
-  if (!known.has(n.id)) {
-  DATA.nodes.push(n);
-  mk_card(n);
-  }
-}
-  DATA.links = nv.links || []; 
-  if (nv.camera) {}
-   DATA.camera = nv.camera;
-   pos.x = DATA.camera.x || pos.x;
-    pos.y = DATA.camera.y || pos.y;
-   scale = DATA.camera.scale || scale;
-  }
-   update_stats();
-   redraw_all_lines();
+    if (!boot_done || typeof CFDB === 'undefined') return;
+    await CFDB.hydrate_state_from_storage(); // MUST HYDRATE TO GET CHANGES
+    const nv = await CFDB.get_state();
+    if (!nv || !Array.isArray(nv.nodes)) return;
+
+    const known = new Set(DATA.nodes.map((n) => n.id));
+    for (const n of nv.nodes) {
+      if (!known.has(n.id)) {
+        DATA.nodes.push(n);
+        mk_card(n);
+      }
+    }
+    DATA.links = nv.links || [];
+    if (nv.camera) {
+      DATA.camera = nv.camera;
+      pos.x = DATA.camera.x || pos.x;
+      pos.y = DATA.camera.y || pos.y;
+      scale = DATA.camera.scale || scale;
+      apply_cam();
+    }
+    update_stats();
+    redraw_all_lines();
 }
   
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -820,15 +824,15 @@ window.addEventListener('keydown', (e) => {
  topBar.style.display = top_hidden ? 'none' : 'flex';
 });
 
-window.addEventListener('mousemove', () => {
-if (!top_hidden) return;
-if(e.client < 22) {
- topBar.style.display = 'flex';
- if (hide_timer) clearTimeout(hide_timer);
- hide_timer = setTimeout(() => {
- if (top_hidden) topBar.style.display = 'none';
- }, 1300);
-}
+window.addEventListener('mousemove', (e) => {
+  if (!top_hidden) return;
+  if (e.clientY < 22) {
+    topBar.style.display = 'flex';
+    if (hide_timer) clearTimeout(hide_timer);
+    hide_timer = setTimeout(() => {
+      if (top_hidden) topBar.style.display = 'none';
+    }, 1300);
+  }
 });
 })();
 
