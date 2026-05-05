@@ -42,7 +42,7 @@ id: node_id,
 title: msg.title || 'Untitled tab',
 url: msg.pageURL || '',
 text: msg.text || '',
-img:null
+img: null,
 source: 'menu',
 x: 130 + Math.floor(Math.random() * 120),
 y: 130 + Math.floor(Math.random() * 120),
@@ -90,12 +90,12 @@ console.log('db read fail', e);
 }
 if (!live || typeof live !== 'object') live = { nodes: [], links: [], camera: { x: 0, y: 0, scale: 1 } };
 
- if (temp_data_img) {
-    const k = await CFDB.save_shot(temp_data.id, temp_data.img);
-    if (k) {
-        tempt_data.imgkey = k;
-        temp_data.img = null;
-    }
+ if (data.img) {
+  const k = await CFDB.save_shot(data.id, data.img);
+  if (k) {
+    data.imgKey = k;
+    data.img = null;
+  }
 }
 
 live.nodes = live.nodes || [];
