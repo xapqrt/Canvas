@@ -3,7 +3,7 @@
     "name": "Canvas-Flow",
     "version": "0.0.1",
     "description": "Spatial infinite canvas bookmarks with clip and links",
-    "permisssions": [
+    "permissions": [
         "contextMenus",
         "storage",
         "tabs",
