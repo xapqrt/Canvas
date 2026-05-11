@@ -68,6 +68,13 @@
     });
   }
 
+  // Keep cache in sync across multiple extension contexts (e.g., popup, SW, canvas page)
+  chrome.storage.onChanged.addListener((changes, namespace) => {
+    if (namespace === 'local' && changes[STORAGE_KEY_STATE]) {
+      cache = changes[STORAGE_KEY_STATE].newValue;
+    }
+  });
+
   self.CFDB = {
     hydrate_state_from_storage,
     get_state,
